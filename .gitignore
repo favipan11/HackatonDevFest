@@ -2,8 +2,11 @@ __pycache__/
 *.py[cod]
 *$py.class
 .env
+.env.local
 venv/
 env/
+node_modules/
+dist/
 .vscode/
 .idea/
 *.log
