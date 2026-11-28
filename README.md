@@ -6,7 +6,7 @@ Proyecto fullstack (Backend FastAPI + Frontend React + Google Gemini API) que im
 
 > ### 🌐 ACCESO INMEDIATO EN VIVO (DEMO NETLIFY)
 > Puedes probar la aplicación directamente sin instalar nada entrando a:  
-> 🔗 **[https://comforting-frangipane-fda962.netlify.app](https://comforting-frangipane-fda962.netlify.app)**
+> 🔗 **[https://fantastic-clafoutis-452f7c.netlify.app](https://fantastic-clafoutis-452f7c.netlify.app)**
 
 ---
 
@@ -48,7 +48,7 @@ HackatonDevFest/
 
 No necesitas instalar dependencias ni clonar el código en tu máquina. Simplemente abre el enlace oficial de producción:
 
-👉 **[https://comforting-frangipane-fda962.netlify.app](https://comforting-frangipane-fda962.netlify.app)**
+👉 **[https://fantastic-clafoutis-452f7c.netlify.app](https://fantastic-clafoutis-452f7c.netlify.app)**
 
 Desde allí podrás:
 - Chatear en tiempo real viendo el conteo exacto de tokens de Gemini y el porcentaje de ahorro por mensaje.
@@ -141,7 +141,7 @@ VITE_API_URL=http://localhost:8000
 npm run dev
 ```
 
-Abre tu navegador en: **http://localhost:5173** (o accede al enlace en vivo: **https://comforting-frangipane-fda962.netlify.app**).
+Abre tu navegador en: **http://localhost:5173** (o accede al enlace en vivo: **https://fantastic-clafoutis-452f7c.netlify.app**).
 
 ---
 
@@ -247,7 +247,7 @@ python test_live_protocol.py
 - React 18 · Vite 6 · Tailwind CSS 4 · Lucide React
 
 **Despliegue:**
-- Frontend en Netlify: **[https://comforting-frangipane-fda962.netlify.app](https://comforting-frangipane-fda962.netlify.app)**
+- Frontend en Netlify: **[https://fantastic-clafoutis-452f7c.netlify.app](https://fantastic-clafoutis-452f7c.netlify.app)**
 
 ---
 
