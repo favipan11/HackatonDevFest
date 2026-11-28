@@ -37,20 +37,36 @@ class LongTermMemory:
         if role != "user":
             return extracted
 
-        # 1. Extracción de Nombre (detenerse antes de conjunciones o signos)
+        # 1. Extracción de Nombre
         name_match = re.search(r'(?:mi nombre es|me llamo|soy)\s+([A-ZÁÉÍÓÚa-záéíóú]+)(?:\s+(?:y|el|la|un|una|de|en)\b|\s*[,;\.]|$|\s+([A-ZÁÉÍÓÚa-záéíóú]+))', text, re.IGNORECASE)
         if name_match:
             first_name = name_match.group(1).strip()
             last_name = name_match.group(2).strip() if name_match.group(2) else ""
             full_name = f"{first_name} {last_name}".strip()
-            fact = self.add_fact("user_name", full_name, category="identity")
-            extracted.append(fact)
+            if full_name.lower() not in ("el", "la", "un", "una"):
+                fact = self.add_fact("user_name", full_name, category="identity")
+                extracted.append(fact)
 
-        # 2. Extracción de Presupuesto / Dinero
-        budget_match = re.search(r'(?:presupuesto|budget|fondos?|inversi[oó]n|costo)\s*(?:es\s*de|es|de|:|=)?\s*([$€]?\s*\d+(?:[\.,]\d+)?(?:\s*(?:usd|d[oó]lares|pesos|eur|k))?)', text, re.IGNORECASE)
+        # 2. Extracción de Nombre del Proyecto
+        proj_match = re.search(r'(?:proyecto|app|sistema)\s*(?:se\s*llama|es|:)?\s*([A-ZÁÉÍÓÚa-z0-9_\-]+)', text, re.IGNORECASE)
+        if proj_match:
+            pname = proj_match.group(1).strip()
+            if pname.lower() not in ("un", "una", "el", "la", "mi", "de"):
+                fact = self.add_fact("project_name", pname, category="requirements")
+                extracted.append(fact)
+
+        # 3. Extracción de Presupuesto / Dinero (incluye formatos con puntos como 1.500 dólares)
+        budget_match = re.search(r'(?:presupuesto|budget|fondos?|inversi[oó]n|costo)\D*?(\b\d[\d\.,]*(?:\s*(?:usd|d[oó]lares|pesos|eur|k))?|[$€]\s*\d[\d\.,]*(?:\s*(?:usd|d[oó]lares|pesos|eur|k))?)', text, re.IGNORECASE)
         if budget_match:
             budget = budget_match.group(1).strip()
             fact = self.add_fact("budget", budget, category="finance")
+            extracted.append(fact)
+
+        # 4. Extracción de Plazos / Deadlines
+        deadline_match = re.search(r'(?:entregar|entrega|plazo|deadline|fecha)\s*(?:el|este|para el|para)?\s*([a-zA-Z0-9\s]{3,25})(?:[,;\.]|$)', text, re.IGNORECASE)
+        if deadline_match:
+            deadline = deadline_match.group(1).strip()
+            fact = self.add_fact("deadline", deadline, category="requirements")
             extracted.append(fact)
 
         # 3. Extracción de Requerimiento de Proyecto / Stack

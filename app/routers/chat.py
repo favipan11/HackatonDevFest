@@ -16,15 +16,24 @@ garbage_collector = SelectiveAmnesiaGC(prune_threshold=0.38)
 llm_service = LLMService()
 
 # --- Modelos de Pydantic ---
+class FileAttachment(BaseModel):
+    name: str
+    content: str
+    type: Optional[str] = "text"
+    size: Optional[int] = 0
+
 class ChatRequest(BaseModel):
     message: str = Field(..., description="Mensaje del usuario para el agente")
     reset_memory: Optional[bool] = Field(False, description="Si es True, reinicia la memoria antes de procesar")
+    file: Optional[FileAttachment] = Field(None, description="Archivo adjunto opcional")
 
 class ChatResponse(BaseModel):
     response: str
     latency_ms: float
     prompt_tokens: int
     completion_tokens: int
+    tokens_originales: int
+    tokens_filtrados: int
     tokens_saved: int
     saving_percentage: float
     memory_status: Dict[str, Any]
@@ -56,7 +65,11 @@ async def chat_endpoint(payload: ChatRequest):
         raise HTTPException(status_code=400, detail="El mensaje no puede estar vacío.")
 
     # 1. Extracción y almacenamiento en Memoria a Largo Plazo (LTM)
-    long_term_memory.extract_and_store_facts(user_text, role="user")
+    full_text_for_facts = user_text
+    if payload.file and payload.file.type == "text" and payload.file.content:
+        full_text_for_facts += "\n" + payload.file.content[:2000]
+
+    long_term_memory.extract_and_store_facts(full_text_for_facts, role="user")
     current_facts = long_term_memory.get_relevant_facts(user_text)
 
     # 2. Ejecución del algoritmo de Olvido Seleccionado (Selective Amnesia GC)
@@ -71,17 +84,21 @@ async def chat_endpoint(payload: ChatRequest):
     saving_percentage = gc_result["porcentaje_ahorro"]
     optimized_context = gc_result["optimized_context"]
 
-    # 3. Invocación del servicio LLM (Gemini 1.5 Flash con fallback automático)
+    # 3. Invocación del servicio LLM (Gemini con soporte de archivo)
     llm_output = llm_service.generate_response(
         query=user_text,
         optimized_context=optimized_context,
         long_term_facts=current_facts,
         tokens_saved=tokens_saved,
-        saving_percentage=saving_percentage
+        saving_percentage=saving_percentage,
+        file_attachment=payload.file.dict() if payload.file else None
     )
 
     # 4. Actualización de la Memoria de Trabajo (Working Memory)
-    working_memory.add_message("user", user_text)
+    msg_to_store = user_text
+    if payload.file:
+        msg_to_store += f" [Adjunto: {payload.file.name}]"
+    working_memory.add_message("user", msg_to_store)
     working_memory.add_message("model", llm_output["response"])
 
     # 5. Consolidación de estado de memoria
@@ -105,10 +122,20 @@ async def chat_endpoint(payload: ChatRequest):
         latency_ms=llm_output["latency_ms"],
         prompt_tokens=llm_output["prompt_tokens"],
         completion_tokens=llm_output["completion_tokens"],
+        tokens_originales=gc_result["tokens_originales"],
+        tokens_filtrados=gc_result["tokens_filtrados"],
         tokens_saved=tokens_saved,
         saving_percentage=saving_percentage,
         memory_status=memory_status
     )
+
+@router.post("/memory/reset")
+async def reset_memory_endpoint():
+    """Reinicia por completo la memoria de trabajo, memoria a largo plazo y logs."""
+    working_memory.clear()
+    long_term_memory.clear()
+    garbage_collector.clear()
+    return {"message": "Memoria reiniciada con éxito.", "status": "clean"}
 
 @router.get("/memory/status")
 async def memory_status_endpoint():
