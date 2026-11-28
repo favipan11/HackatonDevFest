@@ -1,124 +1,177 @@
-# 🧠 Selective Amnesia & Memory Dashboard - Backend
+# 🧠 ABA DEVS — Selective Amnesia & Memory Dashboard
 
-Backend oficial del equipo **ABA DEVS** para la **Agent Memory Hackathon**.
-Implementa una arquitectura de memoria para agentes de IA en 3 niveles con el protocolo de olvido selectivo (**Selective Amnesia**), diseñado con enfoque **Clone & Run** para evaluación inmediata.
+**Agent Memory Hackathon · DevFest Cartagena 2026**
 
----
-
-## 🚀 Requisito de Portabilidad (Clone & Run)
-
-Cualquier jurado o usuario puede clonar y ejecutar este servidor **inmediatamente**:
-1. **CORS Abierto**: Habilitado para conectarse con cualquier frontend (`http://localhost:8000`).
-2. **Modo Respaldo (Fallback)**: Si no se configura una `GEMINI_API_KEY`, el servidor **no falla**; responde con métricas reales y respuestas contextuales simuladas.
-3. **Gemini 1.5 Flash**: Si se provee la API Key en `.env`, se conecta automáticamente a la API oficial de Google Gemini.
+Proyecto fullstack (Backend FastAPI + Frontend React) que implementa un agente de IA con gestión dinámica de memoria en 3 niveles y filtrado de ruido en tiempo real (**Selective Amnesia**).
 
 ---
 
-## 🛠️ Stack Tecnológico
-
-- **Python 3.10+**
-- **FastAPI + Uvicorn**
-- **Google Generative AI SDK** (`google-generativeai`)
-- **Tiktoken** (Cálculo y conteo preciso de tokens)
-- **Python-dotenv**
-
----
-
-## 🧠 Arquitectura de Memoria (3 Niveles)
+## 📂 Estructura del Repositorio
 
 ```
-                    ┌────────────────────────┐
-                    │   Entrada de Usuario   │
-                    └───────────┬────────────┘
-                                │
-        ┌───────────────────────┴───────────────────────┐
-        ▼                                               ▼
-┌─────────────────────────┐               ┌─────────────────────────┐
-│ Nivel 1: Working Memory │               │ Nivel 2: Long-Term Mem  │
-│ Búfer últimos 3-5 turnos│               │ Hechos Clave (Presupuesto│
-└───────────┬─────────────┘               │ Nombres, Reglas, Stack) │
-            │                             └────────────┬────────────┘
-            └───────────────────┬──────────────────────┘
-                                ▼
-            ┌───────────────────────────────────────────┐
-            │ Nivel 3: Selective Amnesia GC             │
-            │ Score = w1·Recencia + w2·Importancia      │
-            │       + w3·Relevancia                     │
-            │ Poda de saludos, charla trivial y spam    │
-            └───────────────────┬───────────────────────┘
-                                ▼
-                    Contexto Optimizado (-40% a -70% Tokens)
-                                ▼
-                    ┌───────────────────────────┐
-                    │  Gemini 1.5 Flash / Demo  │
-                    └───────────────────────────┘
+HackatonDevFest/
+├── app/                      # Lógica del backend FastAPI
+│   ├── memory/
+│   │   ├── working_memory.py       # Nivel 1: Búfer de turno actual
+│   │   ├── long_term_memory.py     # Nivel 2: Hechos persistentes
+│   │   └── garbage_collector.py    # Nivel 3: Selective Amnesia GC
+│   ├── routers/chat.py             # Endpoints: /api/chat, /api/memory/*
+│   └── services/llm_service.py     # Integración Gemini API + fallback
+├── main.py                   # Punto de entrada FastAPI
+├── requirements.txt          # Dependencias Python
+├── test_live_protocol.py     # Prueba en consola para jurados
+│
+├── src/                      # Código fuente del frontend React
+│   ├── components/
+│   │   ├── Header.jsx              # KPI + Toggle Modo API/Demo
+│   │   ├── LiveChat.jsx            # Chat con Gemini + botones de demo
+│   │   └── MemoryMonitor.jsx       # Panel Memoria Retenida / Olvidada
+│   ├── data/mockMemoryData.js      # Simulación local para Modo Demo
+│   ├── services/apiService.js      # Cliente HTTP al backend FastAPI
+│   └── App.jsx                     # Orquestador principal
+├── index.html
+├── package.json
+├── vite.config.js
+└── .env.example              # Variables de entorno (backend + frontend)
 ```
-
-1. **`working_memory.py`**: Búfer de interacción inmediata del turno actual (últimos 3-5 mensajes).
-2. **`long_term_memory.py`**: Hechos persistentes clave (nombres, presupuestos, requisitos de stack, restricciones).
-3. **`garbage_collector.py` (Selective Amnesia)**: Algoritmo de puntuación multidimensional que evalúa Recencia, Importancia y Relevancia, purgando saludos repetitivos y charla casual irrelevante.
 
 ---
 
-## 📦 Instalación y Ejecución
+## 🚀 Cómo Ejecutar (Clone & Run)
 
-### 1. Clonar e instalar dependencias:
+### Requisitos Previos
+
+| Herramienta | Versión mínima |
+|---|---|
+| Python | 3.10+ |
+| Node.js | 18+ |
+| npm | 9+ |
+| Git | cualquiera |
+
+---
+
+### ⚙️ 1. Clonar el repositorio
+
 ```bash
 git clone https://github.com/favipan11/HackatonDevFest.git
 cd HackatonDevFest
-pip install -r requirements.txt
 ```
-
-### 2. Configurar variables de entorno (Opcional):
-Copia `.env.example` a `.env`:
-```bash
-cp .env.example .env
-```
-Edita `.env` con tu clave de Gemini:
-```env
-GEMINI_API_KEY=tu_api_key_aqui
-```
-*(Si no tienes clave, déjalo en blanco y el Modo Fallback se activará automáticamente).*
-
-### 3. Iniciar el servidor:
-```bash
-uvicorn main:app --reload --port 8000
-```
-El servidor estará disponible en: `http://localhost:8000`  
-Documentación Swagger interactiva: `http://localhost:8000/docs`
 
 ---
 
-## 🧪 Prueba en Consola para Jurados (Live Protocol Test)
+### 🐍 2. Configurar y ejecutar el Backend (FastAPI)
 
-Ejecuta el protocolo de demostración en terminal para ver el ahorro de tokens paso a paso:
+#### 2a. Instalar dependencias Python
+
+```bash
+pip install -r requirements.txt
+```
+
+#### 2b. Configurar las variables de entorno
+
+Copia el archivo de ejemplo y renómbralo a `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Luego edita `.env` con tu clave de Gemini (gratuita en https://aistudio.google.com/):
+
+```env
+GEMINI_API_KEY=tu_api_key_aqui
+PORT=8000
+```
+
+> **Nota:** Si no tienes clave o la dejas vacía, el servidor activa el **Modo Fallback** automáticamente: responde con métricas reales pero sin llamar a la API de Gemini. El proyecto **nunca falla por falta de clave**.
+
+#### 2c. Iniciar el servidor
+
+```bash
+python main.py
+```
+
+El backend estará disponible en:
+- API: `http://localhost:8000`
+- Documentación Swagger: `http://localhost:8000/docs`
+
+---
+
+### 🌐 3. Configurar y ejecutar el Frontend (React + Vite)
+
+> **Importante:** Abre una **segunda terminal** (deja el backend corriendo en la primera).
+
+#### 3a. Cambiar a la rama del frontend
+
+```bash
+git checkout Frontend
+```
+
+#### 3b. Instalar dependencias Node.js
+
+```bash
+npm install
+```
+
+#### 3c. (Opcional) Configurar la URL del backend
+
+Si tu backend corre en otra dirección (por defecto ya apunta a `http://localhost:8000`), edita el `.env`:
+
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+#### 3d. Iniciar el servidor de desarrollo
+
+```bash
+npm run dev
+```
+
+Abre tu navegador en: **http://localhost:5173**
+
+---
+
+### 🏗️ 4. Compilar para producción (Vercel / Netlify)
+
+```bash
+npm run build
+```
+
+La carpeta `dist/` lista para despliegue se genera automáticamente.
+En Vercel o Netlify: comando de build `npm run build`, directorio de salida `dist`.
+
+---
+
+## 🧪 5. Prueba de demostración para jurados
+
+Ejecuta el protocolo de prueba en terminal para ver el ahorro de tokens paso a paso sin necesidad del frontend:
+
 ```bash
 python test_live_protocol.py
 ```
 
 ---
 
-## 🌐 Endpoints de la API
+## 🌐 Endpoints del Backend
 
 | Método | Endpoint | Descripción |
 |---|---|---|
-| `POST` | `/api/chat` | Envía mensaje, ejecuta Selective Amnesia y retorna respuesta con métricas de tokens. |
-| `GET` | `/api/memory/status` | Retorna el estado JSON de Working Memory, LTM y logs del GC. |
-| `POST` | `/api/memory/gc` | Fuerza la ejecución manual del recolector de basura. |
-| `GET` | `/` | Información del servicio, estado y modo activo. |
+| `POST` | `/api/chat` | Envía mensaje, ejecuta Selective Amnesia y retorna respuesta con métricas |
+| `GET` | `/api/memory/status` | Estado completo de Working Memory, Long-Term Memory y logs del GC |
+| `POST` | `/api/memory/gc` | Ejecuta manualmente el recolector de basura |
+| `GET` | `/` | Info del servicio y modo activo (GEMINI_LIVE o FALLBACK_DEMO) |
 
-### Ejemplo de Payload `/api/chat`:
+**Ejemplo de solicitud a `/api/chat`:**
 ```json
 {
-  "message": "Hola, mi nombre es Carlos y mi presupuesto es de $5000 USD",
+  "message": "Mi nombre es Carlos y el presupuesto aprobado es $5,000 USD",
   "reset_memory": false
 }
 ```
 
-### Ejemplo de Respuesta:
+**Ejemplo de respuesta:**
 ```json
 {
-  "response": "¡Hola Carlos! He registrado tu presupuesto de $5000 USD...",
+  "response": "Registré tu nombre (Carlos) y presupuesto ($5,000 USD) en Memoria a Largo Plazo.",
   "latency_ms": 230.4,
   "prompt_tokens": 128,
   "completion_tokens": 42,
@@ -127,7 +180,7 @@ python test_live_protocol.py
   "memory_status": {
     "working_memory_count": 2,
     "long_term_facts_count": 2,
-    "is_fallback_mode": true,
+    "is_fallback_mode": false,
     "gc_last_run": {
       "tokens_originales": 273,
       "tokens_filtrados": 128,
@@ -139,4 +192,47 @@ python test_live_protocol.py
 ```
 
 ---
-Equipo **ABA DEVS** - Hackathon 2026
+
+## 🧠 Arquitectura de Memoria (3 Niveles)
+
+```
+            ┌──────────────────────────┐
+            │    Entrada de Usuario    │
+            └────────────┬─────────────┘
+                         │
+       ┌─────────────────┴──────────────────┐
+       ▼                                    ▼
+┌──────────────────┐           ┌────────────────────────┐
+│ Nivel 1          │           │ Nivel 2                │
+│ Working Memory   │           │ Long-Term Memory       │
+│ Últimos 3-5 msgs │           │ Presupuesto, Nombre,   │
+└────────┬─────────┘           │ Stack, Restricciones   │
+         └────────────┬────────┘
+                      ▼
+     ┌────────────────────────────────────┐
+     │ Nivel 3: Selective Amnesia GC      │
+     │ Score = Recencia + Importancia     │
+     │       + Relevancia                 │
+     │ Poda saludos, ruido y redundancias │
+     └────────────────┬───────────────────┘
+                      ▼
+          Contexto Optimizado (-40% a -70%)
+                      ▼
+          ┌───────────────────────┐
+          │ Gemini API / Fallback │
+          └───────────────────────┘
+```
+
+---
+
+## 🛠️ Stack Tecnológico
+
+**Backend:**
+- Python 3.10+ · FastAPI · Uvicorn · Google Generative AI SDK · Tiktoken
+
+**Frontend:**
+- React 18 · Vite 6 · Tailwind CSS 4 · Lucide React
+
+---
+
+Equipo **ABA DEVS** — Agent Memory Hackathon 2026
